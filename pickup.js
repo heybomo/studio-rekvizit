@@ -153,7 +153,7 @@ const Pickup=(()=>{
  }
  function cardLine(r,action='edit'){
   const p=point(r);
-  return '<div class="stopcard">'+btn('detail',thumb(r),'','mini',idAttr(r),'Открыть товар')+'<div class="tagname">'+btn('detail',esc(r.name),'','titlebtn',idAttr(r))+'<span>'+esc(p.name)+' · '+rub(line(r).p)+'</span>'+b('edit',p.exact?'Изменить точку':'Указать точку','','link',idAttr(r))+'</div>'+(action==='cart'?(cart[r.id]?b('in','В корзине','Check','marked',idAttr(r)):btn('add','','Plus','add',idAttr(r),'Добавить в корзину')):action==='done'?b('undo','Вернуть','','link',idAttr(r)):action==='ship'?'':b('ship','Доставка','','outline',idAttr(r)))+'</div>';
+  return '<div class="stopcard">'+btn('detail',thumb(r),'','mini',idAttr(r),'Открыть товар')+'<div class="tagname">'+btn('detail',esc(r.name),'','titlebtn',idAttr(r))+'<span>'+esc(p.name)+' · '+rub(line(r).p)+'</span><div class="point-links">'+link(r)+b('edit',p.exact?'Изменить точку':'Указать точку','','link',idAttr(r))+'</div></div>'+(action==='cart'?(cart[r.id]?b('in','В корзине','Check','marked',idAttr(r)):btn('add','','Plus','add',idAttr(r),'Добавить в корзину')):action==='done'?b('undo','Вернуть','','link',idAttr(r)):action==='ship'?'':b('ship','Доставка','','outline',idAttr(r)))+'</div>';
  }
  function checks(g){
   return '<section class="ride-card missing-list"><header><h2>Уточнить адрес · '+g.check.length+'</h2>'+b('allmap','На карте','Map','link')+'</header><p>Без точного места встречи машина сюда не поедет. Поставьте метку на карте или выберите доставку.</p>'+g.check.map(r=>cardLine(r)).join('')+(!g.check.length?'<p class="success">Все адреса для самовывоза указаны.</p>':'')+'<details><summary>Доставка и другие города · '+g.ship.length+'</summary><p>Для местного самовывоза укажите точку выдачи в Москве или области.</p>'+g.ship.map(r=>cardLine(r,'ship')).join('')+'</details><details><summary>Забрано · '+g.done.length+'</summary>'+g.done.map(r=>cardLine(r,'done')).join('')+'</details></section>';
@@ -188,7 +188,7 @@ const Pickup=(()=>{
    if(!s.rows.length){text+='<div class="stop home"><time>'+hm(s.end)+'</time><i>'+icon('Check',14)+'</i><div><b>Возвращение домой</b><span>'+esc(home().name)+'</span></div></div>';continue}
    text+='<div class="stop"><time>'+hm(s.arrival)+'<small>'+hm(s.end)+'</small></time><i>'+(j+1)+'</i><div>'+b('fly',esc(s.name),'','pointname',dOf('j',j),'Показать на карте')+
     (s.early||isFinite(s.late)?'<span class="'+(s.missed?'late':'')+'">'+(s.missed?'Не успеваем · ':'')+(s.early?'с '+hm(s.early)+' ':'')+(isFinite(s.late)?'до '+hm(s.late):'')+'</span>':'')+
-    s.rows.map(r=>'<div class="cargo">'+btn('detail',thumb(r),'','mini',idAttr(r),'Открыть товар')+'<div>'+btn('detail',esc(r.name),'','titlebtn',idAttr(r))+'<span>'+line(r).q+' шт. · '+rub(cost(line(r)))+'</span>'+(line(r).note?'<span class="driver-note">'+esc(line(r).note)+'</span>':'')+'</div></div>').join('')+
+    s.rows.map(r=>'<div class="cargo">'+btn('detail',thumb(r),'','mini',idAttr(r),'Открыть товар')+'<div>'+btn('detail',esc(r.name),'','titlebtn',idAttr(r))+'<span>'+line(r).q+' шт. · '+rub(cost(line(r)))+'</span>'+link(r)+(line(r).note?'<span class="driver-note">'+esc(line(r).note)+'</span>':'')+'</div></div>').join('')+
     '<div class="stop-actions">'+b('edit','Изменить','Pencil','link',att)+b('done','Забрал','Check','finished',att)+'</div></div></div>';
   }
   const picked=chosen().map(r=>r.id);

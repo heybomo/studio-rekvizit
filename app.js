@@ -93,8 +93,12 @@ function sorted(){
 function thumb(r){
  return r.photos.length?'<img loading="lazy" decoding="async" alt="'+esc(r.name)+'" data-file="tiles'+r.tiles+':'+r.n+'">':'<span class="placeholder">'+icon('ImageOff',27)+'Без фото</span>';
 }
-function link(r){
- return r.url?'<a class="source" href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer" title="Открыть объявление">'+esc(r.site)+icon('ExternalLink',13)+'</a>':esc(r.site);
+function link(r,full=false){
+ const site=esc(r.site);
+ if(!r.url)return '<span class="no-source">'+site+' · Без ссылки</span>';
+ const title=({'Авито':'Открыть на Авито','Ozon':'Открыть на Ozon','Wildberries':'На Wildberries','Hoff':'Открыть в Hoff','Шатура':'Сайт «Шатура»'})[r.site]||site;
+ const label=title+' · '+esc(r.name)+' (в новой вкладке)';
+ return '<a class="source" href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="'+label+'" title="'+label+'">'+(full?title:site)+icon('ExternalLink',full?16:14)+'</a>';
 }
 function stepper(r){
  const a=idAttr(r),c=cart[r.id];
@@ -102,7 +106,7 @@ function stepper(r){
 }
 function card(r){
  const c=line(r);
- return '<article class="card'+(cart[r.id]?' in':'')+'"><button class="pic" data-act="detail" '+idAttr(r)+'>'+thumb(r)+'<span class="platform">'+esc(r.site)+'</span>'+(r.risk?'<span class="flag">'+icon('CircleAlert',14)+esc(r.risk)+'</span>':'')+'</button><div class="info">'+btn('detail',esc(r.name),'','name',idAttr(r),r.name)+'<div class="location">'+icon(r.city?'MapPin':'ShoppingBag',14)+esc(place(r))+'</div><div class="buy"><div><strong>'+rub(c.p)+'</strong>'+(c.q>1?'<small>за шт. · '+c.q+' шт.</small>':'')+'</div>'+stepper(r)+'</div></div></article>';
+ return '<article class="card'+(cart[r.id]?' in':'')+'"><button class="pic" data-act="detail" '+idAttr(r)+'>'+thumb(r)+(r.risk&&r.risk!=='Без ссылки'?'<span class="flag">'+icon('CircleAlert',14)+esc(r.risk)+'</span>':'')+'</button><div class="info">'+btn('detail',esc(r.name),'','name',idAttr(r),r.name)+'<div class="location">'+icon(r.city?'MapPin':'ShoppingBag',14)+esc(place(r))+'</div><div class="buy"><div><strong>'+rub(c.p)+'</strong>'+(c.q>1?'<small>за шт. · '+c.q+' шт.</small>':'')+'</div>'+stepper(r)+'</div>'+link(r,true)+'</div></article>';
 }
 function cell(r,k){
  const c=line(r),a=idAttr(r);
@@ -163,7 +167,7 @@ function profile(r){
  const av=r.site==='Авито',src=av?(r.photos.length?'Снимок Авито':'Название из ссылки Авито'):(r.photos.length?'Снимок товара':'Ссылка в переписке');
  const body=details[r.id]?.body;
  return '<p class="description">'+esc(r.description)+'</p>'+
- (r.risk||r.note?'<div class="notice">'+(r.risk?'<b>'+esc(r.risk)+'</b> ':'')+esc(r.note)+'</div>':'')+
+ (r.risk||r.note?'<div class="notice">'+(r.risk&&r.risk!=='Без ссылки'?'<b>'+esc(r.risk)+'</b> ':'')+esc(r.note)+'</div>':'')+
  '<section class="facts"><div class="origin">'+esc(src)+' · '+esc(r.date)+'</div><dl>'+stats.filter(([k,v])=>v||av&&['Состояние','Получение','Рейтинг продавца','В наличии'].includes(k)).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v||'Уточнить')+'</dd></div>').join('')+'</dl><div class="footnote">'+esc(r.terms||'')+(r.estimate!==null?' · Тариф со снимка в сумму не включён':'')+'</div></section>'+
  '<p class="question"><b>Спросить у продавца</b> '+esc(r.ask)+'</p>'+
  (pairs.length?'<div class="compare">'+btn('compare','Сравнить · '+esc(r.group)+' ('+items.filter(a=>a.group===r.group).length+')','List','link',idAttr(r))+'<span>Другие от '+rub(pairs[0].price)+'</span></div>':'')+
@@ -172,7 +176,7 @@ function profile(r){
 function detail(r){
  edit={r,old:{...line(r)}};photo=0;
  const c=edit.old;edit.dv=details[r.id]?.version??null;
- openModal('<div class="gallery">'+gallery(r)+'</div><div class="details"><div class="dlghead"><div class="muted">№ '+r.id+' · '+esc(r.cat)+'</div>'+closeBtn()+'</div><h2>'+esc(r.name)+'</h2><div class="meta">'+link(r)+'<span>'+esc([place(r),r.addr].filter(Boolean).join(', '))+'</span></div>'+profile(r)+
+ openModal('<div class="gallery">'+gallery(r)+'</div><div class="details"><div class="dlghead"><div class="muted">№ '+r.id+' · '+esc(r.cat)+'</div>'+closeBtn()+'</div><h2>'+esc(r.name)+'</h2><div class="meta">'+link(r,true)+'<span>'+esc([place(r),r.addr].filter(Boolean).join(', '))+'</span></div>'+profile(r)+
  '<form id="edit"><div class="fields three"><label>Цена, ₽<input type="number" inputmode="numeric" name="p" min="0" max="100000000" '+(r.price!==null?'required':'')+' placeholder="Уточнить" value="'+(c.p??'')+'"></label><label>Количество<input required type="number" inputmode="numeric" name="q" min="'+r.qty+'" max="99999" value="'+c.q+'"></label><label>Доставка, ₽<input type="number" inputmode="numeric" name="d" min="0" max="100000000" value="'+c.d+'"></label></div>'+(r.qty>1?'<small>Минимум '+r.qty+' шт.</small>':'')+((r.was!=null||r.estimate!=null)?'<div class="presets">'+(r.was!=null?btn('original','До скидки '+rub(r.was),'','chip')+btn('discount','Из каталога '+rub(r.price),'','chip'):'')+(r.estimate!=null?btn('shipping','Доставка по снимку '+rub(r.estimate),'','chip'):'')+'</div>':'')+'<label>Комментарий к закупке<textarea placeholder="Например, забрать в пятницу" name="note" maxlength="500" rows="2">'+esc(c.note)+'</textarea></label><div class="buy subtotal"><span>Сумма с доставкой</span><strong id="subtotal">'+rub(cost(c))+'</strong></div><div class="actions">'+(c.version===null?'':btn('deleteCurrent','','Trash2','danger','','Убрать из корзины'))+'<button class="primary">'+icon(c.version===null?'ShoppingCart':'Check')+(c.version===null?'В корзину':'Сохранить')+'</button></div></form></div>','product');
 }
 let sharedKey,storageName,linkCode;

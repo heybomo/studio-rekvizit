@@ -80,3 +80,6 @@ button.excluded{display:flex;justify-content:flex-start;margin-top:12px;width:10
 .moscow-area>span:before{content:'';position:absolute;bottom:93%;left:85%;height:21px;border-left:1.5px dashed #b65600;transform:rotate(38deg);transform-origin:bottom}
 @media(max-width:570px){.map-tabs{display:grid;grid-template-columns:repeat(2,1fr)}.map-tabs button{min-height:36px;font-size:14px}.pickup-map .leaflet-bar a{width:32px;height:32px;line-height:32px}.ride-tabs button{font-size:14px}.ride-modes button{min-height:38px;font-size:14px}.ride-card .itinerary .pointname{font-size:16px}.cargo .titlebtn{font-size:15px}.pickup-link{min-height:35px}.route-strip>.primary{font-size:14px}.ride-dialog .dlghead .small{min-height:39px}}
 @media(max-width:355px){.ride-modes button,.route-strip>.primary{font-size:13px}.top .heading:has(+ #status) h1{font-size:17px}}
+.point-links{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px}
+.point-links .source,.cargo .source{font-size:13px;max-width:100%;overflow-wrap:anywhere}
+.point-links .no-source,.cargo .no-source{color:#8f4e11;margin:0;min-height:0}
