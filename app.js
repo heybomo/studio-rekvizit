@@ -31,7 +31,7 @@ function btn(act,text,ico='',cls='',data='',label='',z=18){
 const idAttr=r=>'data-id="'+r.id+'"';
 const closeBtn=()=>btn('close','','X','small plain','','Закрыть',22);
 const logo=()=>'<div class="brand"><i>'+icon('Boxes',27)+'</i>Реквизит</div>';
-const navs=[['catalog','Каталог','LayoutGrid'],['kits','Подборки','Layers3'],['cart','Корзина','ShoppingCart']];
+const navs=[['catalog','Каталог','LayoutGrid'],['kits','Подборки','Layers3'],['pickup','Карта забора','Map'],['cart','Корзина','ShoppingCart']];
 function side(){
  const nav=navs.map(([act,t,i])=>btn('go',t+(act==='cart'?'<small>'+ids().length+'</small>':''),i,'nav '+(mode===act?'active':''),'data-page="'+act+'"')).join('');
  const rows=['',...cats].map((c,i)=>btn('cat',esc(c||'Все категории')+'<small>'+items.filter(r=>!c||r.cat===c).length+'</small>',i?catIcons[i-1]:'Grid2X2','cat '+(mode==='catalog'&&c===filter.cat?'selected':''),'data-cat="'+esc(c)+'"')).join('');
@@ -107,7 +107,7 @@ function card(r){
 function cell(r,k){
  const c=line(r),a=idAttr(r);
  switch(k){
- case 'name':return btn('detail',esc(r.name),'','titlebtn',a);
+ case 'name':return btn('detail',esc(r.name),'','titlebtn',a)+(mode==='cart'?Pickup.row(r):'');
  case 'photos':return btn('detail',thumb(r),'','mini',a,'Открыть фото');
  case 'site':return link(r);
  case 'rating':return r.rating?icon('Star',15)+' '+r.rating.toFixed(1).replace('.',','):'—';case 'estimate':case 'was':return r[k]===null?'—':rub(r[k]);case 'sum':return '<b>'+rub(cost(c))+'</b>';
@@ -134,9 +134,11 @@ function basket(rows){
  return '<section class="summary"><div><div class="muted">'+(n?'По известным ценам':'Итого с доставкой')+'</div><div class="amount">'+rub(sum(rows))+'</div><div class="muted">Товары '+rub(sum(rows)-delivery)+' · Доставка '+rub(delivery)+'</div>'+(diff?'<div class="muted" title="Для позиций с известной ценой до скидки">С учётом известных цен до скидок '+rub(sum(rows)+diff)+' (+'+rub(diff)+')</div>':'')+'</div><div class="exports">'+btn('xlsx','Excel','FileSpreadsheet','primary')+btn('docx','Word','FileText')+btn('csv','CSV','Download')+'</div></section>'+(n?'<div class="warn">Без цены '+n+' поз. Они и их доставка пока не учтены. Нажмите на цену, чтобы её указать.</div>':'')+'<div class="subrow"><span>Корзина · '+rows.length+' поз.</span>'+btn('sharecart','Поделиться','Files','link')+btn('clear','Очистить','Trash2','link danger')+'</div>'+table(rows);
 }
 function results(){
+ Pickup.leave();if(mode==='pickup'){Pickup.showMap();return;}
  const rows=sorted(),basketPage=mode==='cart',kitsPage=mode==='kits';
  el('count').textContent=kitsPage?sets.length:rows.length;
- el('results').innerHTML=kitsPage?kits():!rows.length?'<div class="blank">'+icon(basketPage?'ShoppingCart':'Search',32)+'<h2>'+(basketPage?'В корзине пока пусто':'Ничего не найдено')+'</h2>'+(basketPage?btn('go','Перейти в каталог','LayoutGrid','primary','data-page="catalog"'):btn('reset','Сбросить фильтры','RotateCcw'))+'</div>':basketPage?basket(rows):view==='grid'?'<div class="grid">'+rows.map(card).join('')+'</div>':table(rows);
+ if(basketPage&&Pickup.showTrip(rows))return;
+ el('results').innerHTML=(basketPage?Pickup.basketTop(rows):'')+(kitsPage?kits():!rows.length?'<div class="blank">'+icon(basketPage?'ShoppingCart':'Search',32)+'<h2>'+(basketPage?'В корзине пока пусто':'Ничего не найдено')+'</h2>'+(basketPage?btn('go','Перейти в каталог','LayoutGrid','primary','data-page="catalog"'):btn('reset','Сбросить фильтры','RotateCcw'))+'</div>':basketPage?basket(rows):view==='grid'?'<div class="grid">'+rows.map(card).join('')+'</div>':table(rows));
 }
 function refresh(){
  const scroll=$('.scroll'),x=scroll?.scrollLeft,y=scroll?.scrollTop,sideY=$('aside').scrollTop;
@@ -165,7 +167,7 @@ function profile(r){
  '<section class="facts"><div class="origin">'+esc(src)+' · '+esc(r.date)+'</div><dl>'+stats.filter(([k,v])=>v||av&&['Состояние','Получение','Рейтинг продавца','В наличии'].includes(k)).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v||'Уточнить')+'</dd></div>').join('')+'</dl><div class="footnote">'+esc(r.terms||'')+(r.estimate!==null?' · Тариф со снимка в сумму не включён':'')+'</div></section>'+
  '<p class="question"><b>Спросить у продавца</b> '+esc(r.ask)+'</p>'+
  (pairs.length?'<div class="compare">'+btn('compare','Сравнить · '+esc(r.group)+' ('+items.filter(a=>a.group===r.group).length+')','List','link',idAttr(r))+'<span>Другие от '+rub(pairs[0].price)+'</span></div>':'')+
- '<details class="seller"><summary>'+esc(body?'Данные продавца · открыть':'Добавить описание продавца')+'</summary><form id="seller"><label>Сведения из объявления или ответа продавца<textarea rows="5" name="body" placeholder="Например, размеры, дефекты и условия самовывоза" maxlength="3000">'+esc(body)+'</textarea></label><button>Сохранить на устройстве</button></form></details>';
+ Pickup.product(r)+'<details class="seller"><summary>'+esc(body?'Данные продавца · открыть':'Добавить описание продавца')+'</summary><form id="seller"><label>Сведения из объявления или ответа продавца<textarea rows="5" name="body" placeholder="Например, размеры, дефекты и условия самовывоза" maxlength="3000">'+esc(body)+'</textarea></label><button>Сохранить на устройстве</button></form></details>';
 }
 function detail(r){
  edit={r,old:{...line(r)}};photo=0;
@@ -219,7 +221,7 @@ new MutationObserver(events=>{for(let ev of events){
  }
 }}).observe(document.body,{subtree:true,childList:true});
 function setState(v){
- if(v.revision>revision){cart=v.cart;details=v.details||{};revision=v.revision;if(el('results'))refresh();}
+ if(v.revision>revision){cart=v.cart;details=v.details||{};Pickup.restore(v.pickup);revision=v.revision;if(el('results'))refresh();}
 }
 let memory={cart:{},details:{},revision:0},temporary=false;
 async function readCart(){
@@ -246,7 +248,9 @@ async function apply(data){
  const r=byId(id),old=state.cart[id];
  const conflict=()=>{setState(current);if(modal.open)close();throw Error('Данные изменились в другой вкладке. Попробуйте ещё раз.')};
  const add=r=>{if(!state.cart[r.id])state.cart[r.id]={q:r.qty,p:r.price,d:0,version:rev,note:''}};
- if(action==='details'){
+ if(action==='plan'){
+  if(data.revision!==current.revision)conflict();state.pickup=data.plan;
+ }else if(action==='details'){
   if((state.details[id]?.version??null)!==data.version)conflict();
   state.details[id]={body:data.body.trim().slice(0,3000),version:rev};
  }else if(action==='import'){
@@ -290,7 +294,7 @@ async function connect(includeCart=false){
   const body=utf8.encode(JSON.stringify(payload)), compressed=await new Response(new Blob([body]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
   link+='.'+safe64(await seal(new Uint8Array(compressed),'transfer'));
  }
- openModal('<div class="dlghead"><h2>'+(includeCart?'Поделиться корзиной':'Ссылка на каталог')+'</h2>'+closeBtn()+'</div><div id="pairing"><p>'+(includeCart?'По ссылке можно открыть каталог и добавить копию выбранных позиций, включая введённые цены, доставку и комментарии. Дальнейшие изменения у каждого свои.':'Ссылка открывает все карточки и фото. Передавайте её только своим. Корзина хранится в браузере на этом устройстве.')+'</p><label>Ссылка для другого устройства<input id="pairUrl" readonly value="'+esc(link)+'"></label>'+btn('copy','Скопировать ссылку','Files','primary')+(includeCart&&link.length>2000?'<p>Ссылка длинная. Если мессенджер её обрежет, передайте файлом или используйте Excel.</p>':'')+'</div>');
+ openModal('<div class="dlghead"><h2>'+(includeCart?'Поделиться корзиной':'Ссылка на каталог')+'</h2>'+closeBtn()+'</div><div id="pairing"><p>'+(includeCart?'По ссылке можно открыть каталог и добавить копию выбранных позиций, включая введённые цены, доставку и комментарии. Домашняя точка и календарь не передаются.':'По ссылке доступны карточки и фото. Домашняя точка не передаётся. Корзина хранится в браузере на этом устройстве.')+'</p><label>Ссылка для другого устройства<input id="pairUrl" readonly value="'+esc(link)+'"></label>'+btn('copy','Скопировать ссылку','Files','primary')+(includeCart&&link.length>2000?'<p>Ссылка длинная. Если мессенджер её обрежет, передайте файлом или используйте Excel.</p>':'')+'</div>');
 }
 async function acceptBasket(code){
  try{
@@ -324,9 +328,11 @@ async function download(kind){
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Файл готов');
 }
 function go(page){
+ Pickup.enter(page);
  document.body.classList.remove('drawer');mode=page;render();window.scrollTo(0,0);
 }
 function ui(d){
+ if(d.act.startsWith('ride-')){Pickup.act(d);return;}
  const {act,id,key,index}=d;const r=byId(id);
  switch(act){
  case 'go':go(d.page);return;
@@ -402,13 +408,17 @@ async function start(){
  try{
  if(!location.hash)throw Error('Для входа нужна полная ссылка, которую вам передал владелец сайта.');
  if(!window.crypto?.subtle||!window.DecompressionStream)throw Error('Откройте ссылку в актуальном Chrome, Safari, Firefox или Edge.');
- const [code,transfer]=location.hash.slice(1).split('.');
+ const [access,transfer]=location.hash.slice(1).split('.'),[code,ownerKey]=access.split('~');
  linkCode=code;
  const keyBytes=await crypto.subtle.digest('SHA-256',utf8.encode(code));
  sharedKey=await crypto.subtle.importKey('raw',keyBytes,{name:'AES-GCM'},false,['encrypt','decrypt']);
  storageName='studio-v1-'+safe64(new Uint8Array(await crypto.subtle.digest('SHA-256',keyBytes))).slice(0,20);
- const res=await pack('records');items=res.items;cats=res.cats;sets=res.sets;host=true;
+ const res=await pack('records');
+ await Pickup.init(ownerKey).catch(()=>{});items=res.items;cats=res.cats;sets=res.sets;host=true;
  for(const r of items)r.search=norm([r.id,r.name,r.site,r.addr,r.city,r.note,r.group,r.terms,r.area,r.cat,r.kit,r.url,r.description,r.condition,r.ship,r.risk,r.sizes].join(' '));
+ const section=new URLSearchParams(location.search).get('tab');
+ if(!transfer&&section==='pickup')mode='pickup';
+ if(!transfer&&section==='plan'){mode='cart';Pickup.selectPlan();}
  setState(await readCart());render();if(temporary)el('disco').hidden=false;
  window.addEventListener('storage',async ev=>{if(ev.key===storageName)setState(await readCart())});
  document.addEventListener('visibilitychange',async()=>{if(!document.hidden)setState(await readCart())});
